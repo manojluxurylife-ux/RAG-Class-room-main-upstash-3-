@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { studentSession, type StudentProfile } from "@/lib/student-session";
+import { restoreStudentSession } from "@/lib/client/restore-student-session";
 import { textbookContext, type TextbookContext } from "@/lib/textbook-context";
 import { pendingDoubt } from "@/lib/pending-doubt";
 import { DoubtCameraMic } from "@/components/DoubtCameraMic";
@@ -32,9 +33,13 @@ export function GlobalDoubtDock() {
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 
   useEffect(() => {
-    setProfile(studentSession.get());
+    // Was studentSession.get() (localStorage only) — meant a lost local
+    // profile made this dock silently vanish on EVERY page, with no
+    // error and no recovery, even though the student was still validly
+    // signed in via the long-lived server cookie. Self-heals the same
+    // way rag-classroom/homework/etc. already do.
+    restoreStudentSession().then(setProfile).finally(() => setReady(true));
     setActiveTextbook(textbookContext.get());
-    setReady(true);
     const unsubTextbook = textbookContext.subscribe(setActiveTextbook);
     const unsubDoubt = pendingDoubt.subscribe((d) =>
       setPendingQuestion(`Can you explain this: "${d.excerpt}"`)
